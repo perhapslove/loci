@@ -1,63 +1,652 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN" data-lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Loci · 地灵</title>
-<meta name="description" content="A pocket spirit of place that sees where you are and tells you the city's stories. Open-source AI hardware for gamified cultural city exploration.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23142a2a'/><circle cx='23' cy='30' r='6' fill='%23e8d9a8'/><circle cx='41' cy='30' r='6' fill='%23e8d9a8'/></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loci 地灵 — Every place has a spirit</title>
+<meta name="description" content="Loci is the playable layer of a city: a spirit that sees and speaks lives in your phone, glasses or a tiny board, and walks you to things that only exist on site. Open source.">
+<meta property="og:title" content="Loci 地灵 — Every place has a spirit. Go find it.">
+<meta property="og:description" content="每个地方都住着一只地灵。答案只在现场：找对了，它就讲那里的故事。Open-source AI hardware for playing a city.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#fff6e3">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%2312b87a'/><circle cx='22' cy='29' r='9' fill='%23fff6e3'/><circle cx='42' cy='29' r='9' fill='%23fff6e3'/><circle cx='24' cy='31' r='4.5' fill='%231b1a33'/><circle cx='44' cy='31' r='4.5' fill='%231b1a33'/></svg>">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#f4efe4;--ink:#1d2423;--muted:#5f6b67;--line:#d9d0bd;--accent:#1f5c58;--card:#fbf8f1}
-@media (prefers-color-scheme:dark){:root{--bg:#101716;--ink:#ece6d6;--muted:#9aa7a2;--line:#2a3533;--accent:#8fc7bd;--card:#161f1e}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 ui-serif,"Iowan Old Style","Songti SC","Noto Serif SC",Georgia,serif}
-main{max-width:760px;margin:0 auto;padding:56px 20px 80px}
-.mark{display:flex;gap:14px;margin-bottom:28px}
-.eye{width:34px;height:34px;border-radius:50%;background:var(--ink);position:relative;animation:blink 6s infinite}
-.eye::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--bg);top:9px;left:13px}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-h1{font-size:44px;line-height:1.1;margin:0 0 6px;letter-spacing:-.5px}
-h1 span{color:var(--muted);font-weight:400}
-.lede{font-size:21px;margin:14px 0 6px}
-.zh{color:var(--muted)}
-h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:52px 0 12px;font-family:ui-sans-serif,-apple-system,"PingFang SC",sans-serif}
-ol{padding-left:22px}li{margin:6px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}
-.card b{display:block;margin-bottom:2px}
-.quote{border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:24px 0;color:var(--muted);font-style:italic}
-a{color:var(--accent)}
-.btn{display:inline-block;margin-top:18px;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-family:ui-sans-serif,-apple-system,sans-serif;font-size:15px}
-footer{margin-top:64px;font-size:14px;color:var(--muted);font-family:ui-sans-serif,-apple-system,"PingFang SC",sans-serif}
+@font-face { font-family: "Bricolage"; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "Instrument"; src: url(fonts/instrument.woff2) format("woff2"); font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument"; src: url(fonts/instrument-italic.woff2) format("woff2"); font-style: italic; font-display: swap; }
+
+/* Mineral pigments of blue-green landscape painting, on warm paper */
+:root {
+  --paper: #fff6e3; --paper-2: #ffecc7; --ink: #1b1a33; --ink-soft: #4a4766;
+  --azurite: #2347d9;   /* 石青 */
+  --malachite: #12b87a; /* 石绿 */
+  --vermilion: #ff4a21; /* 朱砂 */
+  --gamboge: #ffc531;   /* 藤黄 */
+  --rouge: #ff7ab8;     /* 胭脂 */
+  --sans: "Bricolage", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --serif-zh: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --serif-en: "Instrument", "Iowan Old Style", Georgia, serif;
+  --pad: clamp(18px, 4vw, 56px);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); overflow-x: hidden; }
+a { color: inherit; }
+img, svg { display: block; }
+
+/* the two languages: only the chosen one shows */
+html[data-lang="zh"] [lang="en"]:not(html), html[data-lang="en"] [lang="zh-CN"]:not(html) { display: none !important; }
+.zh-display { font-family: var(--serif-zh); font-weight: 900; letter-spacing: .02em; }
+
+/* ── top bar ── */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; padding: 12px var(--pad);
+       background: color-mix(in oklab, var(--paper) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px);
+       border-bottom: 2px solid var(--ink); }
+.bar .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+.bar .logo i { width: 22px; height: 22px; border-radius: 50%; background: var(--malachite); position: relative; }
+.bar .logo i::before, .bar .logo i::after { content: ""; position: absolute; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--paper);
+       box-shadow: inset 2px 1px 0 1.5px var(--ink); }
+.bar .logo i::before { left: 3px; } .bar .logo i::after { right: 3px; }
+.bar nav { display: flex; gap: clamp(10px, 2.2vw, 28px); margin-left: auto; font-size: 15px; font-weight: 600; }
+.bar nav a { text-decoration: none; padding: 4px 0; background: linear-gradient(var(--vermilion), var(--vermilion)) 0 100% / 0 2px no-repeat;
+             transition: background-size .35s var(--ease); }
+.bar nav a:hover { background-size: 100% 2px; }
+.lang { font: 700 14px var(--sans); border: 2px solid var(--ink); background: var(--gamboge); color: var(--ink); border-radius: 999px;
+        padding: 5px 12px; cursor: pointer; }
+.lang:hover { background: var(--ink); color: var(--gamboge); }
+
+/* ── cover ── */
+.cover { position: relative; padding: 18px var(--pad) clamp(40px, 6vw, 80px); overflow: hidden; }
+.strip { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+         border-bottom: 1px solid var(--ink); padding-bottom: 10px; }
+.strip b { color: var(--vermilion); }
+.strip .price { margin-left: auto; }
+.cover-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: start; margin-top: clamp(10px, 2vw, 24px); }
+.mast { font-weight: 800; font-stretch: 82%; font-size: clamp(96px, 17.5vw, 268px); line-height: .8; letter-spacing: -.01em;
+        display: flex; align-items: center; margin: 0 0 4px -.04em; }
+.mast .o { width: .74em; height: .74em; margin: 0 .02em; flex: none; }
+.headline { margin: clamp(14px, 2vw, 26px) 0 12px; font-size: clamp(30px, 4.1vw, 60px); line-height: 1.12; }
+.headline[lang="en"] { font-family: var(--serif-en); font-weight: 400; font-size: clamp(34px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -.01em; }
+.headline em { font-style: italic; color: var(--azurite); }
+.headline .hl { background: linear-gradient(transparent 58%, var(--gamboge) 58%, var(--gamboge) 92%, transparent 92%); padding: 0 .06em; }
+.dek { max-width: 34em; font-size: clamp(16px, 1.35vw, 19px); color: var(--ink-soft); margin: 0 0 22px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; font-size: 16px; padding: 13px 22px;
+       border: 2px solid var(--ink); border-radius: 999px; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.btn.solid { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--vermilion); }
+.btn.solid:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--vermilion); }
+.btn.line:hover { background: var(--paper-2); }
+.btn .arr { transition: transform .25s var(--ease); } .btn:hover .arr { transform: translateX(3px); }
+
+.art { position: relative; }
+.art svg.land { width: 100%; height: auto; }
+.seal { position: absolute; right: 2%; top: 3%; width: clamp(64px, 8vw, 104px); transform: rotate(-7deg); filter: drop-shadow(2px 3px 0 rgba(27,26,51,.18)); }
+.vertical { position: absolute; left: -2%; bottom: 6%; writing-mode: vertical-rl; font-size: clamp(14px, 1.2vw, 17px); font-family: var(--serif-zh);
+            letter-spacing: .35em; color: var(--ink); background: var(--paper); padding: 10px 6px; border: 1.5px solid var(--ink); }
+.lines { list-style: none; padding: 0; margin: 26px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.lines li { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--ink); font-size: 15px; line-height: 1.45; }
+.lines li:nth-child(odd) { border-right: 1px solid var(--ink); }
+.lines li:nth-child(even) { padding-left: 14px; }
+.lines b { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--vermilion); margin-bottom: 2px; }
+.sticker { position: absolute; display: grid; place-items: center; text-align: center; border-radius: 50%; font-weight: 800; line-height: 1.05; }
+.sticker.open { width: 112px; height: 112px; left: 46%; top: 54%; background: var(--rouge); border: 2px solid var(--ink); font-size: 14px; transform: rotate(10deg); }
+.sticker.open svg { position: absolute; inset: 0; animation: spin 24s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── section frame ── */
+section.s { padding: clamp(56px, 8vw, 120px) var(--pad); position: relative; }
+.kicker { display: flex; align-items: baseline; gap: 14px; font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 18px; }
+.kicker .n { font-size: 15px; border: 2px solid currentColor; border-radius: 999px; padding: 1px 10px; letter-spacing: 0; }
+h2 { margin: 0 0 18px; font-size: clamp(40px, 6.4vw, 96px); line-height: .98; letter-spacing: -.02em; max-width: 13em; text-wrap: balance; }
+.partners h2[lang="zh-CN"] { font-size: clamp(34px, 4.4vw, 64px); }
+h2[lang="en"] { font-family: var(--serif-en); font-weight: 400; letter-spacing: -.015em; }
+h2[lang="zh-CN"] { font-family: var(--serif-zh); font-weight: 900; font-size: clamp(36px, 5.6vw, 84px); line-height: 1.12; }
+.lede { font-size: clamp(17px, 1.5vw, 21px); max-width: 36em; margin: 0 0 clamp(28px, 4vw, 52px); }
+
+/* ── play ── */
+.play { background: var(--paper); border-top: 2px solid var(--ink); }
+.steps { display: grid; grid-template-columns: 5fr 4fr 6fr; border: 2px solid var(--ink); }
+.step { padding: clamp(18px, 2.4vw, 30px); position: relative; min-height: 360px; display: flex; flex-direction: column; }
+.step + .step { border-left: 2px solid var(--ink); }
+.step:nth-child(1) { background: var(--gamboge); }
+.step:nth-child(2) { background: var(--malachite); }
+.step:nth-child(3) { background: var(--azurite); color: var(--paper); }
+.step .num { font-weight: 800; font-stretch: 75%; font-size: 88px; line-height: .8; letter-spacing: -.04em; }
+.step h3 { margin: 14px 0 8px; font-size: 26px; line-height: 1.15; }
+.step h3 [lang="zh-CN"] { font-family: var(--serif-zh); font-weight: 900; }
+.step p { margin: 0; font-size: 16px; max-width: 26em; }
+.step svg { margin-top: auto; padding-top: 18px; width: 100%; max-width: 260px; height: auto; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 40px); margin-top: clamp(30px, 4vw, 56px); }
+.mode { border-top: 6px solid var(--ink); padding-top: 14px; }
+.mode .tag { display: inline-block; font-weight: 800; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; background: var(--ink); color: var(--paper);
+             padding: 3px 10px; margin-bottom: 8px; }
+.mode h3 { margin: 0 0 6px; font-size: clamp(28px, 3vw, 40px); font-family: var(--serif-en); font-weight: 400; }
+.mode h3 [lang="zh-CN"] { font-family: var(--serif-zh); font-weight: 900; }
+.mode p { margin: 0; max-width: 30em; }
+
+/* ── issues ── */
+.issues { background: var(--paper-2); border-top: 2px solid var(--ink); }
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: clamp(14px, 2vw, 26px); }
+.mag { position: relative; aspect-ratio: 3 / 4; border: 2px solid var(--ink); overflow: hidden; display: flex; flex-direction: column; padding: 14px;
+       text-decoration: none; color: var(--ink); box-shadow: 6px 6px 0 var(--ink); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.mag:hover { transform: translate(-3px, -4px) rotate(-.6deg); box-shadow: 10px 10px 0 var(--ink); }
+.mag.big { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; padding: 22px; }
+.mag .top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; position: relative; z-index: 2; }
+.mag .top .m { font-stretch: 82%; font-size: 30px; letter-spacing: 0; line-height: 1; }
+.mag.big .top .m { font-size: 56px; }
+.mag .top .no { font-size: 13px; letter-spacing: .08em; }
+.mag .city { position: relative; z-index: 2; margin-top: auto; font-weight: 800; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.05; letter-spacing: -.01em; }
+.mag.big .city { font-size: clamp(40px, 4.6vw, 70px); }
+.mag .city small { display: block; font-size: 13px; letter-spacing: .1em; font-weight: 700; margin-bottom: 4px; }
+.mag .theme { position: relative; z-index: 2; font-size: 14px; margin-top: 6px; max-width: 30em; }
+.mag.big .theme { font-size: 17px; }
+.mag .pat { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+.mag .badge { position: absolute; z-index: 3; right: 18px; top: 78px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font-size: 13px; font-weight: 800;
+              padding: 3px 9px; transform: rotate(6deg); letter-spacing: .04em; }
+.mag.sz { background: var(--vermilion); color: var(--paper); }
+.mag.kl { background: var(--azurite); color: var(--paper); }
+.mag.sg { background: var(--malachite); }
+.mag.dxb { background: var(--gamboge); }
+.mag.you { background: var(--paper); border-style: dashed; box-shadow: none; }
+.mag.you:hover { box-shadow: 6px 6px 0 var(--malachite); }
+.mag.sz .top, .mag.kl .top { color: var(--paper); }
+
+/* ── partners ── */
+.partners { background: var(--paper); border-top: 2px solid var(--ink); }
+.partners .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+.ledger { border-top: 2px solid var(--ink); }
+.row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 18px 6px; border-bottom: 1px solid var(--ink); transition: background .3s var(--ease), padding .3s var(--ease); }
+.row:hover { background: var(--gamboge); padding-left: 14px; }
+.row .i { font-weight: 800; font-stretch: 75%; font-size: 38px; line-height: 1; color: var(--vermilion); }
+.row h3 { margin: 0 0 2px; font-size: 22px; }
+.row h3 [lang="zh-CN"] { font-family: var(--serif-zh); font-weight: 900; }
+.row p { margin: 0; color: var(--ink-soft); }
+.gets { list-style: none; padding: 0; margin: 0 0 26px; }
+.gets li { padding: 8px 0 8px 30px; position: relative; }
+.gets li::before { content: ""; position: absolute; left: 0; top: 14px; width: 16px; height: 16px; background: var(--malachite); border: 2px solid var(--ink);
+                   transform: rotate(45deg); }
+
+/* ── build ── */
+.build { background: var(--azurite); color: var(--paper); }
+.build .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); }
+.build h2 em { font-style: italic; color: var(--gamboge); }
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; font-weight: 700; }
+.flow span { border: 2px solid var(--paper); border-radius: 999px; padding: 6px 14px; }
+.flow span.b { background: var(--gamboge); color: var(--ink); border-color: var(--gamboge); }
+.flow i { font-style: normal; opacity: .8; }
+pre { margin: 0 0 24px; background: var(--ink); color: var(--paper); border-radius: 0; padding: 18px 20px; overflow-x: auto;
+      font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; box-shadow: 6px 6px 0 var(--gamboge); }
+pre .k { color: var(--gamboge); } pre .s { color: #8ff0c4; } pre .c { color: #9b98c8; }
+.vessels { border-top: 2px solid var(--paper); }
+.vessel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid color-mix(in oklab, var(--paper) 55%, transparent); }
+.vessel h3 { margin: 0; font-size: 20px; }
+.vessel p { margin: 0; grid-column: 1; opacity: .9; font-size: 15px; }
+.vessel .st { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: 12px; font-weight: 800; letter-spacing: .06em; padding: 4px 10px; border-radius: 999px;
+              background: var(--malachite); color: var(--ink); white-space: nowrap; }
+.vessel .st.wait { background: transparent; color: var(--paper); border: 1.5px dashed var(--paper); }
+.build .btn { border-color: var(--paper); color: var(--paper); }
+.build .btn.solid { background: var(--gamboge); color: var(--ink); border-color: var(--gamboge); box-shadow: 4px 4px 0 var(--ink); }
+
+/* ── principles ── */
+.principles { background: var(--gamboge); border-top: 2px solid var(--ink); }
+.vows { list-style: none; margin: 0; padding: 0; counter-reset: v; }
+.vows li { counter-increment: v; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; padding: 18px 0; border-top: 2px solid var(--ink);
+           font-size: clamp(24px, 3.2vw, 46px); line-height: 1.15; }
+.vows li::before { content: counter(v, cjk-ideographic); font-family: var(--serif-zh); font-weight: 900; font-size: 22px; width: 50px; height: 50px; display: grid; place-items: center;
+                   background: var(--vermilion); color: var(--paper); border-radius: 6px; transform: rotate(-4deg); margin-top: 4px; }
+.vows [lang="en"] { font-family: var(--serif-en); }
+.vows [lang="zh-CN"] { font-family: var(--serif-zh); font-weight: 900; }
+
+/* ── colophon ── */
+footer { background: var(--ink); color: var(--paper); padding: clamp(40px, 6vw, 80px) var(--pad) 40px; }
+.colo { display: grid; grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr)); gap: 28px; }
+.colo .mast-s { font-weight: 800; font-stretch: 82%; font-size: clamp(64px, 9vw, 130px); line-height: .8; letter-spacing: 0; color: var(--gamboge); }
+.colo h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gamboge); }
+.colo p { margin: 0 0 6px; font-size: 15px; opacity: .92; }
+.colo a { text-underline-offset: 3px; }
+.fine { margin-top: 40px; padding-top: 16px; border-top: 1px solid color-mix(in oklab, var(--paper) 30%, transparent); font-size: 13px; opacity: .7; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+/* ── entrance ── */
+.rise { opacity: 0; transform: translateY(22px); animation: rise .9s var(--ease) forwards; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+.route { stroke-dasharray: 2 10; animation: walk 2.4s linear infinite; }
+@keyframes walk { to { stroke-dashoffset: -48; } }
+.reticle { animation: aim 5s var(--ease) infinite; transform-origin: 402px 214px; }
+@keyframes aim { 0%, 100% { transform: translate(-6px, 8px) } 45%, 70% { transform: none } }
+.lid { transform-box: fill-box; transform-origin: center; animation: blink 6s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1) } 95.5% { transform: scaleY(.08) } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .reveal { opacity: 1; transform: none; animation: none; transition: none; }
+  .route, .reticle, .lid, .sticker.open svg { animation: none; }
+}
+
+/* ── narrow screens ── */
+@media (max-width: 900px) {
+  .cover-grid, .partners .cols, .build .cols { grid-template-columns: 1fr; }
+  .art { order: -1; margin: 0 -6px; }
+  .steps { grid-template-columns: 1fr; }
+  .step + .step { border-left: 0; border-top: 2px solid var(--ink); }
+  .step { min-height: 0; }
+  .step svg { max-width: 220px; }
+  .shelf { grid-template-columns: 1fr 1fr; }
+  .mag.big { grid-column: span 2; grid-row: auto; aspect-ratio: 4 / 5; }
+  .colo { grid-template-columns: 1fr 1fr; }
+  .colo > div:first-child { grid-column: span 2; }
+  .sticker.open { left: auto; right: 4%; top: 62%; width: 92px; height: 92px; font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .bar nav { display: none; }
+  .bar .lang { margin-left: auto; }
+  .strip .price { margin-left: 0; }
+  .lines { grid-template-columns: 1fr; }
+  .lines li:nth-child(odd) { border-right: 0; }
+  .lines li:nth-child(even) { padding-left: 0; }
+  .modes { grid-template-columns: 1fr; }
+  .vows li { grid-template-columns: 54px minmax(0, 1fr); }
+  .vows li::before { width: 40px; height: 40px; font-size: 18px; }
+  .mag .top .m { font-size: 24px; }
+  .mag .city { font-size: 21px; }
+}
 </style>
 </head>
 <body>
-<main>
-  <div class="mark" aria-hidden="true"><div class="eye"></div><div class="eye"></div></div>
-  <h1>Loci <span>· 地灵</span></h1>
-  <p class="lede">A pocket spirit of place that sees where you are and tells you the city's stories.</p>
-  <p class="zh">一只会看、会说的口袋地灵，陪你在城市里解谜，讲这个地方的故事。</p>
-  <a class="btn" href="https://github.com/perhapslove/loci">Source on GitHub</a>
 
-  <p class="quote"><em>Genius loci</em> — the spirit of a place. 人杰地灵. Every city has one.</p>
+<header class="bar">
+  <a class="logo" href="#top" aria-label="Loci 地灵"><i></i>Loci <span lang="zh-CN">地灵</span></a>
+  <nav>
+    <a href="#play"><span lang="zh-CN">怎么玩</span><span lang="en">Play</span></a>
+    <a href="#issues"><span lang="zh-CN">特辑</span><span lang="en">Issues</span></a>
+    <a href="#partners"><span lang="zh-CN">合作</span><span lang="en">Partners</span></a>
+    <a href="#build"><span lang="zh-CN">开发者</span><span lang="en">Build</span></a>
+  </nav>
+  <button class="lang" id="lang" type="button" aria-label="Switch language / 切换语言"><span lang="zh-CN">EN</span><span lang="en">中文</span></button>
+</header>
 
-  <h2>How it plays</h2>
-  <ol>
-    <li>A clue sends you into the streets: find the date carved on a gate, the name on a stone.</li>
-    <li>Point your spirit at what you found. It looks.</li>
-    <li>If you're really there and you got it right, it tells you that place's story — and the next clue.</li>
+<main id="top">
+<!-- ═══ COVER ═══ -->
+<section class="cover">
+  <div class="strip rise" style="animation-delay:.05s">
+    <span><b>No.01</b> · <span lang="zh-CN">2026 冬季号</span><span lang="en">Winter 2026</span></span>
+    <span lang="zh-CN">城市的可玩层</span><span lang="en">The playable layer of cities</span>
+    <span lang="zh-CN">深圳出品</span><span lang="en">Made in Shenzhen</span>
+    <span class="price"><span lang="zh-CN">定价：到现场</span><span lang="en">Price: be there</span></span>
+  </div>
+
+  <div class="cover-grid">
+    <div>
+      <h1 class="mast rise" style="animation-delay:.12s" aria-label="LOCI">
+        <span aria-hidden="true">L</span>
+        <svg class="o spirit" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="var(--malachite)" stroke="var(--ink)" stroke-width="3"/>
+          <g class="lid"><circle cx="32" cy="44" r="15" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle class="pupil" cx="34" cy="47" r="7" fill="var(--ink)"/></g>
+          <g class="lid"><circle cx="68" cy="44" r="15" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle class="pupil" cx="70" cy="47" r="7" fill="var(--ink)"/></g>
+          <path d="M40 72 Q50 79 60 72" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="22" cy="66" r="5" fill="var(--rouge)" opacity=".8"/><circle cx="78" cy="66" r="5" fill="var(--rouge)" opacity=".8"/>
+        </svg>
+        <span aria-hidden="true">CI</span>
+      </h1>
+
+      <p class="headline rise" lang="zh-CN" style="animation-delay:.22s">每个地方，都住着<br>一只<span class="hl">地灵</span>。去找它。</p>
+      <p class="headline rise" lang="en" style="animation-delay:.22s">Every place has a <em>spirit</em>.<br><span class="hl">Go find it.</span></p>
+
+      <p class="dek rise" lang="zh-CN" style="animation-delay:.32s">Loci 是城市的可玩层。一只会看、会说的地灵，附在你的手机、眼镜或一块小硬件上，带你去找只有现场才有的东西：城门上的年份，石碑上的名字。找对了，它就讲那里的故事。</p>
+      <p class="dek rise" lang="en" style="animation-delay:.32s">Loci is the playable layer of a city. A spirit that sees and speaks lives in your phone, your glasses or a tiny board, and sends you after things that only exist on site — the year carved on a gate, a name on a stone. Find it, and it tells you the story of that place.</p>
+
+      <div class="ctas rise" style="animation-delay:.42s">
+        <a class="btn solid" href="#play"><span lang="zh-CN">看看怎么玩</span><span lang="en">See how it plays</span><span class="arr">→</span></a>
+        <a class="btn line" href="#partners"><span lang="zh-CN">把你的地方变成游戏</span><span lang="en">Make your place playable</span></a>
+      </div>
+
+      <ul class="lines rise" style="animation-delay:.52s">
+        <li><b><span lang="zh-CN">现场</span><span lang="en">On site</span></b><span lang="zh-CN">答案只在现场。AI 搜不到，地灵得看见你真的到了。</span><span lang="en">The answer only exists there. No search finds it — the spirit has to see you arrive.</span></li>
+        <li><b><span lang="zh-CN">附身</span><span lang="en">Any vessel</span></b><span lang="zh-CN">任何能看会说的设备都能当它的身体。</span><span lang="en">Anything that can see and speak can be its body.</span></li>
+        <li><b><span lang="zh-CN">人写</span><span lang="en">Hand-written</span></b><span lang="zh-CN">解谜的故事由人来写，不是生成的。</span><span lang="en">Quest stories are written by people, not generated.</span></li>
+        <li><b><span lang="zh-CN">本期特辑</span><span lang="en">Inside</span></b><span lang="zh-CN">深圳 ·「三种 Pitch」：仰角、音高、路演。</span><span lang="en">Shenzhen · “Three Pitches”: the angle, the note, the pitch.</span></li>
+      </ul>
+    </div>
+
+    <div class="art rise" style="animation-delay:.18s">
+      <!-- a blue-green landscape with a route walked across it, one station in the viewfinder -->
+      <svg class="land" viewBox="0 0 560 600" role="img" aria-label="A blue-green landscape with a dotted route and a camera viewfinder on one station">
+        <defs>
+          <pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--ink)" opacity=".16"/></pattern>
+          <clipPath id="sunclip"><circle cx="430" cy="120" r="78"/></clipPath>
+        </defs>
+        <rect x="6" y="6" width="548" height="588" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/>
+        <!-- sun, half of it a pixel grid: old light, new eyes -->
+        <circle cx="430" cy="120" r="78" fill="var(--gamboge)" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="430" y="40" width="80" height="160" fill="url(#px)" clip-path="url(#sunclip)"/>
+        <!-- auspicious clouds -->
+        <g fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5">
+          <path d="M70 150 q0-22 24-22 q6-18 28-14 q18-10 32 6 q24-2 24 20 q0 14-14 14 h-80 q-14 0-14-4z"/>
+          <path d="M300 250 q0-16 18-16 q6-14 22-10 q14-8 24 4 q20 0 20 16 q0 10-10 10 h-62 q-12 0-12-4z"/>
+        </g>
+        <g fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round">
+          <path d="M90 146 q10-8 20 0 q10 8 20 0"/><path d="M316 246 q8-6 16 0 q8 6 16 0"/>
+        </g>
+        <!-- far peaks: azurite -->
+        <path d="M6 420 L70 300 L112 352 L178 210 L236 330 L282 270 L352 386 L410 300 L470 360 L554 250 L554 594 L6 594Z" fill="var(--azurite)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="none" stroke="var(--paper)" stroke-width="2" opacity=".55" stroke-linecap="round">
+          <path d="M178 230 L160 290 M178 230 L200 300 M70 318 L58 370 M410 318 L398 360 M282 286 L270 330"/>
+        </g>
+        <!-- near hills: malachite -->
+        <path d="M6 470 Q80 400 150 452 Q210 400 280 460 Q350 410 420 470 Q490 420 554 460 L554 594 L6 594Z" fill="var(--malachite)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="none" stroke="var(--ink)" stroke-width="1.6" opacity=".35"><path d="M40 500 q30-14 60 0 M190 490 q30-14 60 0 M330 500 q30-14 60 0 M450 495 q30-14 60 0"/></g>
+        <!-- a gate on the hill: the station -->
+        <g transform="translate(354 150)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round">
+          <path d="M18 14 Q30 12 36 2 h24 Q66 12 78 14 l-4 6 h-52z" fill="var(--azurite)"/>
+          <rect x="30" y="20" width="36" height="16" fill="var(--vermilion)"/>
+          <path d="M40 24 v8 M48 24 v8 M56 24 v8" stroke-width="2"/>
+          <path d="M2 40 Q18 38 26 30 h44 Q78 38 94 40 l-4 6 h-84z" fill="var(--azurite)"/>
+          <rect x="8" y="46" width="80" height="34" fill="var(--paper)"/>
+          <path d="M8 54 h80 M8 64 h18 M70 64 h18 M8 72 h18 M70 72 h18" stroke-width="1.5" opacity=".5"/>
+          <path d="M36 80 v-16 a12 12 0 0 1 24 0 v16z" fill="var(--ink)"/>
+        </g>
+        <!-- the route, walked -->
+        <path class="route" d="M40 570 C120 540 90 480 170 470 S260 420 250 380 S330 330 360 300 S392 250 402 236" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+        <g stroke="var(--ink)" stroke-width="3"><circle cx="40" cy="570" r="9" fill="var(--paper)"/><circle cx="170" cy="470" r="9" fill="var(--vermilion)"/><circle cx="250" cy="380" r="9" fill="var(--vermilion)"/></g>
+        <!-- viewfinder -->
+        <g class="reticle" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="square">
+          <path d="M352 166 v-18 h18 M434 148 h18 v18 M452 262 v18 h-18 M370 280 h-18 v-18"/>
+          <circle cx="402" cy="214" r="7" stroke-width="3"/>
+          <path d="M402 192 v10 M402 226 v10 M380 214 h10 M414 214 h10" stroke-width="3"/>
+          <g transform="translate(460 286)"><rect width="76" height="30" rx="4" fill="var(--ink)" stroke="none"/><text x="38" y="21" fill="var(--gamboge)" stroke="none" text-anchor="middle" font-family="Bricolage, sans-serif" font-weight="800" font-size="18">+58°</text></g>
+        </g>
+      </svg>
+      <svg class="seal" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M6 4 h84 v4 h4 v84 h-4 v4 h-84 v-4 h-4 v-84 h4z" fill="var(--vermilion)"/>
+        <rect x="14" y="14" width="72" height="72" fill="none" stroke="var(--paper)" stroke-width="3"/>
+        <text x="50" y="46" fill="var(--paper)" text-anchor="middle" font-family="Songti SC, STSong, serif" font-weight="900" font-size="31">地</text>
+        <text x="50" y="80" fill="var(--paper)" text-anchor="middle" font-family="Songti SC, STSong, serif" font-weight="900" font-size="31">灵</text>
+        <rect x="80" y="8" width="6" height="6" fill="var(--paper)"/><rect x="8" y="84" width="6" height="6" fill="var(--paper)"/>
+      </svg>
+      <div class="vertical" lang="zh-CN">人杰地灵 · 每城有灵</div>
+      <div class="vertical" lang="en" style="font-family:var(--serif-en);letter-spacing:.12em">genius loci</div>
+      <div class="sticker open" aria-hidden="true">
+        <svg viewBox="0 0 112 112"><defs><path id="ring" d="M56 56 m-42 0 a42 42 0 1 1 84 0 a42 42 0 1 1 -84 0"/></defs>
+          <text font-family="Bricolage, sans-serif" font-weight="800" font-size="11.5" letter-spacing="2.4" fill="var(--ink)"><textPath href="#ring">OPEN SOURCE · 开源 · MIT · OPEN SOURCE · 开源 ·</textPath></text></svg>
+        <span>{ }</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PLAY ═══ -->
+<section class="s play" id="play">
+  <div class="kicker reveal"><span class="n">01</span><span lang="zh-CN">玩法</span><span lang="en">How it plays</span></div>
+  <h2 class="reveal" lang="zh-CN">谜面、去找、地灵开口。</h2>
+  <h2 class="reveal" lang="en">A riddle, a walk, and a spirit that speaks.</h2>
+
+  <div class="steps reveal">
+    <div class="step">
+      <div class="num">01</div>
+      <h3><span lang="zh-CN">谜面</span><span lang="en">The riddle</span></h3>
+      <p lang="zh-CN">地灵出一道谜：城门上刻的年份，石碑上的名字，一扇只在傍晚亮灯的窗。</p>
+      <p lang="en">The spirit sets a riddle: the year carved over a gate, a name on a stone, a window that only lights up at dusk.</p>
+      <svg viewBox="0 0 260 120" aria-hidden="true"><g stroke="var(--ink)" stroke-width="3" fill="var(--paper)">
+        <rect x="30" y="20" width="200" height="80"/><rect x="14" y="14" width="18" height="92" rx="9"/><rect x="228" y="14" width="18" height="92" rx="9"/></g>
+        <g stroke="var(--ink)" stroke-width="3" stroke-linecap="round"><path d="M60 46 h110 M60 62 h140 M60 78 h70"/></g>
+        <text x="186" y="92" font-family="Bricolage, sans-serif" font-weight="800" font-size="34" fill="var(--vermilion)">?</text></svg>
+    </div>
+    <div class="step">
+      <div class="num">02</div>
+      <h3><span lang="zh-CN">去找</span><span lang="en">The find</span></h3>
+      <p lang="zh-CN">走过去，用手机、眼镜或一块小板子对准它。地灵看一眼，判断你是不是真的找到了。</p>
+      <p lang="en">Walk there and point a phone, glasses or a tiny board at it. The spirit looks, and decides whether you really found it.</p>
+      <svg viewBox="0 0 260 140" aria-hidden="true"><g stroke="var(--ink)" stroke-width="3">
+        <rect x="80" y="6" width="100" height="128" rx="14" fill="var(--ink)"/><rect x="88" y="18" width="84" height="98" rx="4" fill="var(--paper)"/>
+        <path d="M96 40 v-14 h14 M150 26 h14 v14 M164 94 v14 h-14 M110 108 h-14 v-14" fill="none"/>
+        <circle cx="130" cy="67" r="15" fill="var(--gamboge)"/></g>
+        <path d="M122 67 l6 6 l11 -13" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="step">
+      <div class="num">03</div>
+      <h3><span lang="zh-CN">地灵开口</span><span lang="en">The story</span></h3>
+      <p lang="zh-CN">找对了，它讲这个地方的故事：谁在这里住过，这里为什么叫这个名字。然后给你下一道谜。</p>
+      <p lang="en">Get it right and it tells you the place's story — who lived here, why it bears this name — then hands you the next riddle.</p>
+      <svg viewBox="0 0 260 120" aria-hidden="true">
+        <circle cx="50" cy="62" r="38" fill="var(--malachite)" stroke="var(--paper)" stroke-width="3"/>
+        <circle cx="38" cy="56" r="8" fill="var(--paper)"/><circle cx="62" cy="56" r="8" fill="var(--paper)"/><circle cx="40" cy="58" r="4" fill="var(--ink)"/><circle cx="64" cy="58" r="4" fill="var(--ink)"/>
+        <g stroke="var(--paper)" stroke-width="4" stroke-linecap="round"><path d="M106 62 v0 M124 48 v28 M142 36 v52 M160 50 v24 M178 30 v64 M196 44 v36 M214 54 v16 M232 60 v4"/></g></svg>
+    </div>
+  </div>
+
+  <div class="modes">
+    <div class="mode reveal">
+      <span class="tag"><span lang="zh-CN">解谜</span><span lang="en">Quest</span></span>
+      <h3><span lang="zh-CN">一条路线，几站谜题</span><span lang="en">A route of riddles</span></h3>
+      <p lang="zh-CN">固定的几站，谜面、去找、故事、下一站。适合一群人，一个下午。</p>
+      <p lang="en">Fixed stations: riddle, find, story, next. Made for a group and an afternoon.</p>
+    </div>
+    <div class="mode reveal">
+      <span class="tag"><span lang="zh-CN">漫游</span><span lang="en">Wander</span></span>
+      <h3><span lang="zh-CN">不设站，随便走</span><span lang="en">No stations, just walk</span></h3>
+      <p lang="zh-CN">看到什么让它看一眼，它说说注意到了什么。喜欢的收起来，晚上整理成今天的拾遗。</p>
+      <p lang="en">Show it anything and it tells you what it notices. Keep what you like; at night it becomes the day’s gleanings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ISSUES ═══ -->
+<section class="s issues" id="issues">
+  <div class="kicker reveal"><span class="n">02</span><span lang="zh-CN">特辑</span><span lang="en">Issues</span></div>
+  <h2 class="reveal" lang="zh-CN">每一期，<br>一座城，一个主题。</h2>
+  <h2 class="reveal" lang="en">One city, one theme, every issue.</h2>
+  <p class="lede reveal" lang="zh-CN">像一本杂志那样出路线：每一期挑一座城、一个题目，把那里的东西编成可以走、可以找的谜。</p>
+  <p class="lede reveal" lang="en">Routes come out like a magazine: each issue picks a city and a theme, and turns what is there into riddles you can walk to.</p>
+
+  <div class="shelf">
+    <a class="mag big sz reveal" href="#play">
+      <svg class="pat" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g fill="none" stroke="var(--paper)" stroke-width="3" opacity=".9">
+          <path d="M228 96 v-26 h26 M330 70 h26 v26 M356 176 v26 h-26 M254 202 h-26 v-26"/>
+          <circle cx="292" cy="136" r="10"/></g>
+        <text x="292" y="236" text-anchor="middle" font-family="Bricolage, sans-serif" font-weight="800" font-size="28" fill="var(--gamboge)">+58°</text>
+        <g transform="translate(0 -46)">
+        <g stroke="var(--paper)" stroke-width="2" opacity=".55"><path d="M40 270 h330 M40 286 h330 M40 302 h330 M40 318 h330 M40 334 h330"/></g>
+        <g fill="var(--gamboge)" stroke="var(--ink)" stroke-width="2.5"><ellipse cx="120" cy="326" rx="12" ry="9"/><ellipse cx="200" cy="302" rx="12" ry="9"/><ellipse cx="280" cy="286" rx="12" ry="9"/></g>
+        <g stroke="var(--ink)" stroke-width="3"><path d="M131 326 v-46 M211 302 v-46 M291 286 v-46"/></g>
+        </g>
+        <path d="M60 110 h120 a16 16 0 0 1 16 16 v40 a16 16 0 0 1 -16 16 h-70 l-22 20 v-20 h-28 a16 16 0 0 1 -16 -16 v-40 a16 16 0 0 1 16 -16z" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="120" y="158" text-anchor="middle" font-family="Bricolage, sans-serif" font-weight="800" font-size="26" fill="var(--vermilion)">PITCH</text>
+      </svg>
+      <div class="top"><span class="m">LOCI</span><span class="no">No.01</span></div>
+      <span class="badge"><span lang="zh-CN">现场限定</span><span lang="en">On site only</span></span>
+      <div class="city"><small><span lang="zh-CN">深圳 · 2026.12.16</span><span lang="en">SHENZHEN · 2026.12.16</span></small><span lang="zh-CN">三种 Pitch</span><span lang="en">Three Pitches</span></div>
+      <p class="theme" lang="zh-CN">抬头的角度，哼出的音高，一段路演。给 VIBEJAM 游戏马拉松做的现场特辑，三关各认一种 pitch。</p>
+      <p class="theme" lang="en">The angle you look up, the note you hum, the pitch you make. A live issue for the VIBEJAM game jam — each stage answers to a different pitch.</p>
+    </a>
+
+    <a class="mag kl reveal" href="#issues" aria-label="Kuala Lumpur, wander edition">
+      <svg class="pat" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><pattern id="songket" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M20 2 L38 20 L20 38 L2 20Z" fill="none" stroke="var(--gamboge)" stroke-width="2.5"/><path d="M20 12 L28 20 L20 28 L12 20Z" fill="var(--gamboge)"/></pattern></defs>
+        <rect x="0" y="70" width="300" height="200" fill="url(#songket)" opacity=".9"/></svg>
+      <div class="top"><span class="m">LOCI</span><span class="no">No.02</span></div>
+      <div class="city"><small><span lang="zh-CN">吉隆坡</span><span lang="en">KUALA LUMPUR</span></small><span lang="zh-CN">漫游版</span><span lang="en">Wander edition</span></div>
+    </a>
+
+    <a class="mag sg reveal" href="#issues" aria-label="Singapore, wander edition">
+      <svg class="pat" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><pattern id="tile" width="50" height="50" patternUnits="userSpaceOnUse">
+          <rect width="50" height="50" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+          <path d="M25 6 Q33 17 25 25 Q17 17 25 6Z M25 44 Q17 33 25 25 Q33 33 25 44Z M6 25 Q17 17 25 25 Q17 33 6 25Z M44 25 Q33 33 25 25 Q33 17 44 25Z" fill="var(--rouge)" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="25" cy="25" r="4" fill="var(--gamboge)" stroke="var(--ink)" stroke-width="1.5"/></pattern></defs>
+        <rect x="0" y="80" width="300" height="200" fill="url(#tile)"/></svg>
+      <div class="top"><span class="m">LOCI</span><span class="no">No.03</span></div>
+      <div class="city"><small><span lang="zh-CN">新加坡</span><span lang="en">SINGAPORE</span></small><span lang="zh-CN">漫游版</span><span lang="en">Wander edition</span></div>
+    </a>
+
+    <a class="mag dxb reveal" href="#issues" aria-label="Dubai, wander edition">
+      <svg class="pat" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g stroke="var(--ink)" stroke-width="3" stroke-linejoin="round">
+          <path d="M60 120 h40 v-20 h40 v20 h40 v120 h-120z" fill="var(--paper)"/>
+          <path d="M100 100 v-30 h40 v30" fill="var(--vermilion)"/>
+          <path d="M108 80 v18 M120 80 v18 M132 80 v18" />
+          <rect x="104" y="180" width="32" height="60" fill="var(--azurite)"/></g>
+        <path d="M0 250 Q70 210 150 244 T300 236 V400 H0Z" fill="var(--vermilion)" stroke="var(--ink)" stroke-width="3"/>
+        <path d="M0 290 Q90 256 170 286 T300 280 V400 H0Z" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/></svg>
+      <div class="top"><span class="m">LOCI</span><span class="no">No.04</span></div>
+      <div class="city"><small><span lang="zh-CN">迪拜</span><span lang="en">DUBAI</span></small><span lang="zh-CN">漫游版</span><span lang="en">Wander edition</span></div>
+    </a>
+
+    <a class="mag you reveal" href="#partners">
+      <svg class="pat" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <circle cx="150" cy="170" r="62" fill="var(--malachite)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="128" cy="160" r="15" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="172" cy="160" r="15" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
+        <circle cx="132" cy="156" r="6" fill="var(--ink)"/><circle cx="176" cy="156" r="6" fill="var(--ink)"/>
+        <text x="150" y="212" text-anchor="middle" font-family="Bricolage, sans-serif" font-weight="800" font-size="30" fill="var(--ink)">?</text></svg>
+      <div class="top"><span class="m">LOCI</span><span class="no">No.0?</span></div>
+      <div class="city"><small><span lang="zh-CN">下一期</span><span lang="en">NEXT ISSUE</span></small><span lang="zh-CN">你的街区</span><span lang="en">Your place</span></div>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ PARTNERS ═══ -->
+<section class="s partners" id="partners">
+  <div class="kicker reveal"><span class="n">03</span><span lang="zh-CN">合作</span><span lang="en">For places</span></div>
+  <div class="cols">
+    <div>
+      <h2 class="reveal" lang="zh-CN">把一个地方，<br>变成可以玩的<br>地方。</h2>
+      <h2 class="reveal" lang="en">Make your place playable.</h2>
+      <p class="lede reveal" lang="zh-CN">我们和你一起，把这里的故事写成一条路线。玩家要真的走到现场才解得开，每一次到访都会留下属于这里的瞬间。</p>
+      <p class="lede reveal" lang="en">We write your place’s stories into a route, together with you. Players have to really be there to solve it, and every visit leaves moments behind.</p>
+      <ul class="gets reveal">
+        <li><span lang="zh-CN">一条人写的路线，讲你这里的故事</span><span lang="en">A hand-written route that tells your stories</span></li>
+        <li><span lang="zh-CN">手机打开就能玩，不用装 App</span><span lang="en">Plays in a phone browser — nothing to install</span></li>
+        <li><span lang="zh-CN">AI 现场核验：到了才算</span><span lang="en">AI checks on site: only being there counts</span></li>
+        <li><span lang="zh-CN">也能附在眼镜和定制硬件上</span><span lang="en">Can also live in glasses and custom hardware</span></li>
+      </ul>
+      <a class="btn solid reveal" href="mailto:hello@loci.land"><span lang="zh-CN">写信给我们</span><span lang="en">Write to us</span><span class="arr">→</span></a>
+    </div>
+    <div class="ledger reveal">
+      <div class="row"><span class="i">A</span><div>
+        <h3><span lang="zh-CN">团建与活动</span><span lang="en">Team days &amp; events</span></h3>
+        <p lang="zh-CN">两三个小时，分组出发，谁先走完谁赢，现场就有结果。</p>
+        <p lang="en">Two or three hours, teams set off, first to finish wins — results on the spot.</p></div></div>
+      <div class="row"><span class="i">B</span><div>
+        <h3><span lang="zh-CN">街区与景区</span><span lang="en">Neighbourhoods &amp; heritage sites</span></h3>
+        <p lang="zh-CN">一条常驻路线，游客扫个码就开始走。</p>
+        <p lang="en">A standing route that visitors start by scanning a code.</p></div></div>
+      <div class="row"><span class="i">C</span><div>
+        <h3><span lang="zh-CN">展览与博物馆</span><span lang="en">Exhibitions &amp; museums</span></h3>
+        <p lang="zh-CN">在展厅里找细节，地灵讲它背后的事。</p>
+        <p lang="en">Hunt for details in the galleries; the spirit tells the story behind them.</p></div></div>
+      <div class="row"><span class="i">D</span><div>
+        <h3><span lang="zh-CN">品牌与文化项目</span><span lang="en">Brands &amp; cultural programmes</span></h3>
+        <p lang="zh-CN">为一个主题出一期特辑，像这一期的「三种 Pitch」。</p>
+        <p lang="en">A special issue built around one theme — like this issue’s “Three Pitches”.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BUILD ═══ -->
+<section class="s build" id="build">
+  <div class="kicker reveal"><span class="n">04</span><span lang="zh-CN">开发者</span><span lang="en">Build</span></div>
+  <div class="cols">
+    <div>
+      <h2 class="reveal" lang="en">Bring your own <em>spirit</em>.</h2>
+      <h2 class="reveal" lang="zh-CN">让地灵附在<br>你的设备上。</h2>
+      <p class="lede reveal" lang="zh-CN">Loci 开源，MIT 协议。大脑是一个只用 Python 标准库写的中继：收下照片，问视觉模型一个问题——「找到了吗？」——再把故事变成声音。设备越笨越好，玩法都在中继里。</p>
+      <p class="lede reveal" lang="en">Loci is open source under MIT. The brain is a relay written with nothing but Python’s standard library: it takes a photo, asks a vision model one question — <i>did they find it?</i> — and turns the story into speech. Devices stay simple; the game lives in the relay.</p>
+      <div class="flow reveal"><span><span lang="zh-CN">设备</span><span lang="en">Vessel</span></span><i>→</i><span class="b"><span lang="zh-CN">中继</span><span lang="en">Relay</span></span><i>→</i><span><span lang="zh-CN">地灵开口</span><span lang="en">Spirit speaks</span></span></div>
+      <pre class="reveal" aria-label="A route is a plain JSON file"><span class="c">// a route is a plain file — stations, riddles, targets, stories</span>
+{
+  <span class="k">"title"</span>: <span class="s">"A street near you"</span>,
+  <span class="k">"stations"</span>: [{
+    <span class="k">"riddle"</span>: <span class="s">"Find the year carved over the gate."</span>,
+    <span class="k">"target"</span>: <span class="s">"the carving above the old gate"</span>,
+    <span class="k">"aim"</span>:    { <span class="k">"min"</span>: 15, <span class="k">"max"</span>: 80 },
+    <span class="k">"story"</span>:  <span class="s">"Written by a person who knows the place."</span>
+  }]
+}</pre>
+      <div class="ctas reveal">
+        <a class="btn solid" href="https://github.com/perhapslove/loci">GitHub<span class="arr">→</span></a>
+        <a class="btn line" href="https://github.com/perhapslove/loci/blob/main/docs/getting-started.md"><span lang="zh-CN">上手指南</span><span lang="en">Getting started</span></a>
+        <a class="btn line" href="https://github.com/perhapslove/loci/blob/main/docs/api.md">API</a>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="kicker" style="margin-top:8px"><span lang="zh-CN">附身名录</span><span lang="en">Vessels</span></div>
+      <div class="vessels">
+        <div class="vessel"><h3><span lang="zh-CN">任何一部手机</span><span lang="en">Any phone</span></h3>
+          <p lang="zh-CN">浏览器打开就能玩：拍照、按住说话、收起来。</p><p lang="en">Open a page: take a photo, hold to talk, keep what you like.</p>
+          <span class="st"><span lang="zh-CN">能玩</span><span lang="en">Works</span></span></div>
+        <div class="vessel"><h3>SenseCAP Watcher</h3>
+          <p lang="zh-CN">圆屏、眼睛、摄像头、喇叭。原厂固件直接接中继。</p><p lang="en">Round screen with eyes, camera and speaker. Works on stock firmware.</p>
+          <span class="st"><span lang="zh-CN">能玩</span><span lang="en">Works</span></span></div>
+        <div class="vessel"><h3>XIAO ESP32S3 Sense</h3>
+          <p lang="zh-CN">拇指大，只有眼睛和耳朵，适合做成可穿戴。</p><p lang="en">Thumb-sized, eyes and ears only — made for wearables.</p>
+          <span class="st"><span lang="zh-CN">能玩</span><span lang="en">Works</span></span></div>
+        <div class="vessel"><h3><span lang="zh-CN">Rokid AI 眼镜</span><span lang="en">Rokid AI glasses</span></h3>
+          <p lang="zh-CN">AIUI 智能体已接通；真机拍照还没验证。</p><p lang="en">An AIUI agent is connected; taking photos on real glasses isn’t verified yet.</p>
+          <span class="st wait"><span lang="zh-CN">验证中</span><span lang="en">Testing</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRINCIPLES ═══ -->
+<section class="s principles" id="principles">
+  <div class="kicker reveal"><span class="n">05</span><span lang="zh-CN">原则</span><span lang="en">Principles</span></div>
+  <ol class="vows">
+    <li class="reveal"><span lang="zh-CN">只在你按下的那一刻才看，从不一直录。</span><span lang="en">It looks only when you press. Nothing records all the time.</span></li>
+    <li class="reveal"><span lang="zh-CN">陌生人的脸只用来当场判断，当晚就删。</span><span lang="en">Strangers’ faces are for judging on the spot, and deleted that night.</span></li>
+    <li class="reveal"><span lang="zh-CN">没人收起来的照片，每晚清掉。</span><span lang="en">Photos nobody kept are cleared every night.</span></li>
+    <li class="reveal"><span lang="zh-CN">代码开源，路线是用心写的作品。</span><span lang="en">The code is open. The routes are crafted work.</span></li>
   </ol>
-  <p class="zh">答案只在现场。AI 搜不到，地灵得看见你真的在那里。</p>
-
-  <h2>What it's made of</h2>
-  <div class="card"><b>A body that sees and speaks</b>Seeed SenseCAP Watcher — a round screen with eyes, a camera, a microphone, a speaker. Or a thumb-sized XIAO ESP32S3 Sense for wearables.</div>
-  <div class="card"><b>A brain that judges</b>A small open-source relay asks a vision model one question — <em>did they find it?</em> — and turns the story into speech.</div>
-  <div class="card"><b>A route you can write</b>Each route is a plain file: stations, riddles, targets, stories. The stories are written by people, not generated.</div>
-
-  <h2>Status</h2>
-  <p>Prototype. Started at the Seeed × ShanHaiWoo AI Hardware Hackathon, Shenzhen, October 2026. Open source under the MIT license.</p>
-  <p class="zh">原型阶段，起于 2026 年 10 月深圳 Seeed × 山海坞 AI 硬件创客松。MIT 开源。</p>
-
-  <footer>Loci · made in Shenzhen · <a href="https://github.com/perhapslove/loci">github.com/perhapslove/loci</a></footer>
+</section>
 </main>
+
+<!-- ═══ COLOPHON ═══ -->
+<footer>
+  <div class="colo">
+    <div><div class="mast-s">LOCI</div><p style="margin-top:12px"><span lang="zh-CN">地灵 · 第 1 期 · 2026 冬季号</span><span lang="en">Issue No.01 · Winter 2026</span></p></div>
+    <div><h4><span lang="zh-CN">主编</span><span lang="en">Editor</span></h4><p>Shimmer Huang <span lang="zh-CN">深慢</span></p>
+      <h4 style="margin-top:18px"><span lang="zh-CN">出品</span><span lang="en">Made in</span></h4><p><span lang="zh-CN">深圳</span><span lang="en">Shenzhen</span></p></div>
+    <div><h4><span lang="zh-CN">缘起</span><span lang="en">Origin</span></h4>
+      <p lang="zh-CN">起于 Seeed × 山海坞 AI 硬件创客松，深圳，2026 年 10 月。</p>
+      <p lang="en">Started at the Seeed × ShanHaiWoo AI Hardware Hackathon, Shenzhen, October 2026.</p></div>
+    <div><h4><span lang="zh-CN">联系</span><span lang="en">Contact</span></h4>
+      <p><a href="mailto:hello@loci.land">hello@loci.land</a></p>
+      <p><a href="https://github.com/perhapslove/loci">github.com/perhapslove/loci</a></p></div>
+  </div>
+  <div class="fine">
+    <span><span lang="zh-CN">代码 MIT 开源</span><span lang="en">Code: MIT licence</span></span>
+    <span><span lang="zh-CN">字体 Bricolage Grotesque、Instrument Serif（OFL）</span><span lang="en">Type: Bricolage Grotesque, Instrument Serif (OFL)</span></span>
+    <span><span lang="zh-CN">插图全部用代码绘制</span><span lang="en">Every illustration is drawn in code</span></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const saved = (() => { try { return localStorage.getItem('loci-lang'); } catch { return null; } })();
+  const asked = new URLSearchParams(location.search).get('lang');
+  const pick = (asked === 'en' || asked === 'zh') ? asked : saved || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const set = (l) => { root.dataset.lang = l; root.lang = l === 'zh' ? 'zh-CN' : 'en'; try { localStorage.setItem('loci-lang', l); } catch {} };
+  set(pick);
+  document.getElementById('lang').onclick = () => set(root.dataset.lang === 'zh' ? 'en' : 'zh');
+
+  // sections rise into view
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(el); });
+
+  // the spirit's eyes follow you
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const face = document.querySelector('.spirit'), pupils = face.querySelectorAll('.pupil');
+    const home = [...pupils].map((p) => [+p.getAttribute('cx'), +p.getAttribute('cy')]);
+    addEventListener('pointermove', (e) => {
+      const r = face.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const a = Math.atan2(e.clientY - cy, e.clientX - cx), d = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 400) * 6;
+      pupils.forEach((p, k) => { p.setAttribute('cx', home[k][0] - 2 + Math.cos(a) * d); p.setAttribute('cy', home[k][1] - 3 + Math.sin(a) * d); });
+    }, { passive: true });
+  }
+})();
+</script>
 </body>
 </html>
