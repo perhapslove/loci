@@ -2,7 +2,7 @@
 
 The relay (`src/relay/relay.py`) is the only server. Every device talks to it over plain HTTP on the local network (default port `8787`). Responses are JSON unless noted. On a network you don't trust (hotel, café), start it with `RELAY_HOST=127.0.0.1`: then only this computer and the tunnel can reach it, and LAN devices (Watcher, XIAO) can't.
 
-Phones away from home and Rokid Glasses can't reach the local network (AIUI has no LAN access and requires HTTPS), so for them the relay is published through a tunnel, e.g. `cloudflared tunnel --url http://localhost:8787`. Requests from outside may only use the player endpoints below (`/play` and `/api/v1/*`); the operator page, controls and device-specific endpoints answer 404. If `LOCI_KEY` is set, every one of them except `/play` also needs that key, as `?key=` or an `X-Loci-Key` header (wrong or missing → 401). *Outside* means: through Cloudflare (the request carries `Cf-Connecting-Ip`), from a page on another site open in a browser on the same computer (its `Origin` isn't the relay), or addressed to a domain name rather than `localhost` or an IP address (so a page can't reach the relay through DNS rebinding).
+Phones away from home and Rokid Glasses can't reach the local network (AIUI has no LAN access and requires HTTPS), so for them the relay is published through a tunnel, e.g. `cloudflared tunnel --url http://localhost:8787`. Requests from outside may only use the player endpoints below (`/play`, `/quest` and `/api/v1/*`); the operator page, controls and device-specific endpoints answer 404. If `LOCI_KEY` is set, every one of them except the pages `/play` and `/quest` also needs that key, as `?key=` or an `X-Loci-Key` header (wrong or missing → 401). *Outside* means: through Cloudflare (the request carries `Cf-Connecting-Ip`), from a page on another site open in a browser on the same computer (its `Origin` isn't the relay), or addressed to a domain name rather than `localhost` or an IP address (so a page can't reach the relay through DNS rebinding).
 
 A device identifies itself with an `X-Device` header (or `?device=` in the query): letters, digits, `.`, `_`, `-`, at most 48 characters; anything else is ignored. Names starting with `watcher`, `xiao`, `glasses` / `rokid`, `phone` are shown in the matching slot on the web page.
 
@@ -88,6 +88,32 @@ The spirit's voice for a reply (clients that can't speak Chinese themselves play
 `GET /play` is a single page that turns any phone browser into a vessel: 让地灵看 (take a photo, sent with the phone's location), 按住说话 (hold to record), a text box (type, or use the keyboard's dictation), 收起来, 下一站, 今天的拾遗 (the digest) and a route picker. Open it as `/play#key=<LOCI_KEY>`; the key stays in the link, so "Add to Home Screen" gives an icon that works. Over a tunnel it needs nothing installed.
 
 When the relay can't be reached (no signal, or the computer running it is asleep — the tunnel answers 502/530), a photo is kept on the phone (IndexedDB) with the time, place, route and station it was taken on, and sent when the relay answers again. Those photos appear under 刚补传的, each with its own 收起来. Nothing has checked them for people, so they wait only until the end of the day they were taken (then they are dropped), and 清掉 drops them at once.
+
+## Many players at once (`src/phone/quest.html`)
+
+The endpoints above share one play-through: one player, or a group around one device. At an event everyone plays at the same time, so `GET /quest?route=<code>` serves a page where each phone keeps its own progress (in its own storage) and asks the relay only stateless questions. Open it as `/quest?route=<code>#key=<LOCI_KEY>`. Photos sent here are judged in a temporary folder and not kept; at most `JUDGE_SLOTS` (default 4) model calls run at once, the rest wait.
+
+A quest station can add ways to unlock it, on top of (or instead of) finding a target:
+
+| Field | What the player does |
+|---|---|
+| `"aim": {"min": 15, "max": 80}` | The camera only shoots when the phone's pitch angle is in this range (degrees; 0 = horizon, up is positive). Phones without a tilt sensor, or that refuse it, are let through. |
+| `"hum": ["C4", "E4", "G4"]` | The spirit plays these notes; the player hums them back, in order, in any octave (pitch detection runs in the browser). After 20 s a skip button appears for noisy rooms. |
+| `"pitch": true`, `"pitch_topic": "…"` | The player holds a button and pitches (≤ 30 s) to the spirit, or types it; the spirit scores it 1–10 with a comment. |
+
+A route may also set `intro` and `outro` (shown before and after) and `spirit` (the voice used for scoring).
+
+### `GET /api/v1/quest?route=<code>`
+
+The route for the page: `{route, title, city, intro, outro, stations: [{riddle, story, photo, aim, hum, pitch, riddle_voice, story_voice}]}`. Targets and criteria stay on the relay. 404 for an unknown route or one without stations.
+
+### `POST /api/v1/check?route=<code>&station=<n>`
+
+Raw JPEG → `{verdict: {match, text, people, source}, say, voice}` for station `n` (from 0), touching no shared progress. `say` is the story on a correct find, otherwise the reason. 400 for a station that doesn't exist or a body that isn't a JPEG.
+
+### `POST /api/v1/pitch?route=<code>`
+
+A recording (any format the phone makes) or `{"text": "…"}` → `{heard, score, say, voice}`. `score` is 1–10, or `null` when nothing was heard or the model gave no usable answer.
 
 ## SenseCAP Watcher (stock firmware)
 

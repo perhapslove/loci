@@ -16,6 +16,12 @@ DATA = tempfile.mkdtemp(prefix="loci-test-")
 ROUTES = tempfile.mkdtemp(prefix="loci-routes-")
 with open(os.path.join(ROUTES, "t-wander.json"), "w") as f:
     json.dump({"title": "测试漫游", "city": "吉隆坡", "mode": "wander", "stations": []}, f)
+with open(os.path.join(ROUTES, "t-pitch.json"), "w") as f:
+    json.dump({"title": "测试 Pitch", "stations": [
+        {"riddle": "抬头找名字", "target": "霓虹灯牌", "criteria": "认出字", "story": "（占位）你看见我了。",
+         "aim": {"min": 15, "max": 80}},
+        {"riddle": "跟我唱", "hum": ["C", "E", "G"], "story": "门开了。"},
+        {"riddle": "说服我", "pitch": True, "pitch_topic": "这个游戏", "story": "再见。"}]}, f)
 os.environ["LOCI_DATA"] = DATA
 os.environ["ROUTES_DIR"] = ROUTES
 os.environ["JUDGE"] = "manual"
@@ -934,6 +940,77 @@ class RelayTest(unittest.TestCase):
         self.assertEqual(struct.unpack("<I", w[24:28])[0], 16000)
         self.assertEqual(struct.unpack("<H", w[22:24])[0], 1)
 
+
+    # ── /quest: many players at once, each phone with its own progress ──
+
+    def test_quest_gives_riddles_and_unlocks_but_not_answers(self):
+        relay.tts_wav = lambda text: FAKE_WAV
+        st, r = self.req("GET", "/api/v1/quest?route=t-pitch")
+        self.assertEqual((st, r["title"], len(r["stations"])), (200, "测试 Pitch", 3))
+        first = r["stations"][0]
+        self.assertEqual((first["photo"], first["aim"], first["story"]), (True, {"min": 15, "max": 80}, "你看见我了。"))
+        self.assertEqual((r["stations"][1]["photo"], r["stations"][1]["hum"]), (False, ["C", "E", "G"]))
+        self.assertTrue(r["stations"][2]["pitch"])
+        self.assertNotIn("霓虹灯牌", json.dumps(r, ensure_ascii=False))     # targets and criteria stay on the relay
+        self.assertTrue(first["riddle_voice"].startswith("/api/v1/voice/"))
+        self.assertEqual(self.req("GET", "/api/v1/quest?route=t-wander")[0], 404)    # a wander has nothing to solve
+        self.assertEqual(self.req("GET", "/api/v1/quest?route=../t-pitch")[0], 404)
+        self.assertEqual(self.req("GET", "/quest")[0], 200)
+
+    def test_check_judges_one_station_and_touches_no_shared_progress(self):
+        relay.tts_wav = lambda text: FAKE_WAV
+        seen_station = []
+        relay.ask_model = lambda jpeg, station, path: (seen_station.append((station["target"], path.exists())),
+                                                       {"match": True, "text": "对", "source": "test"})[1]
+        before = set(os.listdir(DATA))
+        with relay.lock:
+            shared = json.dumps({k: relay.state[k] for k in ("route", "station", "solved", "photo")})
+        st, r = self.req("POST", "/api/v1/check?route=t-pitch&station=0", JPEG)
+        self.assertEqual((st, r["verdict"]["match"], r["say"]), (200, True, "你看见我了。"))
+        self.assertEqual(seen_station, [("霓虹灯牌", True)])
+        with relay.lock:
+            self.assertEqual(json.dumps({k: relay.state[k] for k in ("route", "station", "solved", "photo")}), shared)
+        self.assertEqual(set(os.listdir(DATA)), before)                     # strangers' photos are not kept
+        relay.ask_model = lambda jpeg, station, path: {"match": False, "text": "这是一面墙", "source": "test"}
+        _, r = self.req("POST", "/api/v1/check?route=t-pitch&station=0", JPEG)
+        self.assertEqual((r["verdict"]["match"], r["say"]), (False, "这是一面墙"))
+
+    def test_check_refuses_unknown_routes_stations_and_non_photos(self):
+        self.assertEqual(self.req("POST", "/api/v1/check?route=nope&station=0", JPEG)[0], 404)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch&station=3", JPEG)[0], 400)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch&station=-1", JPEG)[0], 400)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch&station=0.5", JPEG)[0], 400)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch", JPEG)[0], 400)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch&station=0", b"GIF89a")[0], 400)
+
+    def test_pitch_is_heard_and_scored(self):
+        relay.tts_wav = lambda text: FAKE_WAV
+        prompts = []
+        relay.hear = lambda audio: "地灵是一只会看会说的口袋精灵"
+        relay.ask_text = lambda prompt: (prompts.append(prompt), '{"score": 8, "text": "画面感很好，再短一点。"}')[1]
+        st, r = self.req("POST", "/api/v1/pitch?route=t-pitch", b"fake-audio")
+        self.assertEqual((st, r["heard"], r["score"], r["say"]), (200, "地灵是一只会看会说的口袋精灵", 8, "画面感很好，再短一点。"))
+        self.assertIn("<pitch>地灵是一只会看会说的口袋精灵</pitch>", prompts[0])
+        self.assertIn("这个游戏", prompts[0])
+        relay.ask_text = lambda prompt: '{"score": 42, "text": "太棒"}'
+        self.assertEqual(self.req("POST", "/api/v1/pitch?route=t-pitch", json.dumps({"text": "打字的"}))[1]["score"], 10)
+        relay.ask_text = lambda prompt: "我不按格式说话"
+        _, r = self.req("POST", "/api/v1/pitch?route=t-pitch", json.dumps({"text": "打字的"}))
+        self.assertIsNone(r["score"])
+        relay.hear = lambda audio: ""
+        _, r = self.req("POST", "/api/v1/pitch?route=t-pitch", b"silence")
+        self.assertEqual((r["heard"], r["score"]), ("", None))
+        self.assertIn("没听清", r["say"])
+
+    def test_quest_through_the_tunnel_needs_the_key_except_the_page(self):
+        relay.tts_wav = lambda text: FAKE_WAV
+        relay.LOCI_KEY = "s3cret-key"
+        cf = {"Cf-Connecting-Ip": "203.0.113.9"}
+        self.assertEqual(self.req("GET", "/quest", headers=cf)[0], 200)
+        self.assertEqual(self.req("GET", "/api/v1/quest?route=t-pitch", headers=cf)[0], 401)
+        self.assertEqual(self.req("GET", "/api/v1/quest?route=t-pitch&key=s3cret-key", headers=cf)[0], 200)
+        self.assertEqual(self.req("POST", "/api/v1/check?route=t-pitch&station=0", JPEG, headers=cf)[0], 401)
+        self.assertEqual(self.req("POST", "/api/v1/pitch?route=t-pitch", b"x", headers=cf)[0], 401)
 
 if __name__ == "__main__":
     unittest.main()

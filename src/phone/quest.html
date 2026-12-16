@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f0d">
+<title>Loci 地灵 · 解谜</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #0d0f0d; --card: #171a17; --line: #262b26; --ink: #e9efe9; --dim: #8d978d;
+          --spirit: #40ff5e; --hud: #d6f53b; --warn: #ffb35c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 17px/1.55 -apple-system, "PingFang SC", sans-serif; min-height: 100dvh;
+         padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  h1 { font-size: 19px; margin: 0; flex: 1; letter-spacing: .02em; }
+  h1 small { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .dots i.done { background: var(--spirit); }
+  .dots i.now { background: var(--hud); box-shadow: 0 0 8px var(--hud); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .label { color: var(--dim); font-size: 13px; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+  .tag { color: #111; background: var(--hud); border-radius: 6px; padding: 0 7px; font-size: 12px; font-weight: 700; }
+  .riddle { font-size: 19px; }
+  .spirit { color: var(--spirit); font-size: 18px; min-height: 1.5em; }
+  .status { color: var(--dim); font-size: 14px; min-height: 1.4em; margin: 4px 2px 10px; }
+  .status.warn { color: var(--warn); }
+  button { font: inherit; border: 0; border-radius: 14px; padding: 16px 10px; background: #233023; color: var(--ink); width: 100%;
+           user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  button.big { background: #1f5a2a; font-size: 20px; padding: 20px 10px; }
+  button.hudbtn { background: var(--hud); color: #111; font-weight: 700; }
+  button.ghost { background: transparent; color: var(--dim); border: 1px solid var(--line); padding: 10px; font-size: 15px; }
+  button.live { background: #7a2f2a !important; color: var(--ink) !important; }
+  button:disabled { opacity: .4; }
+  button.linkish { background: none; color: var(--dim); padding: 4px 0; width: auto; font-size: 14px; text-decoration: underline; }
+  .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-bottom: 10px; }
+  .hidden { display: none !important; }
+
+  /* 仰：viewfinder with a pitch-angle HUD */
+  .view { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 50dvh; border-radius: 16px; overflow: hidden;
+          background: #000; margin-bottom: 10px; }
+  .view video, .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hud { position: absolute; inset: 0; pointer-events: none; color: var(--hud); }
+  .hud .c { position: absolute; width: 26px; height: 26px; border: 2px solid rgba(255,255,255,.85); }
+  .hud .c.tl { left: 14px; top: 14px; border-right: 0; border-bottom: 0; } .hud .c.tr { right: 14px; top: 14px; border-left: 0; border-bottom: 0; }
+  .hud .c.bl { left: 14px; bottom: 14px; border-right: 0; border-top: 0; } .hud .c.br { right: 14px; bottom: 14px; border-left: 0; border-top: 0; }
+  .hud .read { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -150%); font: 700 26px/1 ui-monospace, Menlo, monospace;
+               text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .hud .cross { position: absolute; left: 22%; right: 22%; top: 50%; height: 2px; background: var(--hud); box-shadow: 0 0 6px rgba(0,0,0,.6);
+                transform-origin: center; }
+  .hud .cross::after { content: ""; position: absolute; left: 50%; top: -5px; width: 12px; height: 12px; margin-left: -6px; border: 2px solid var(--hud); border-radius: 50%; }
+  .hud .ladder { position: absolute; right: 8px; top: 12%; bottom: 12%; width: 34px; }
+  .hud .ladder .band { position: absolute; left: 0; right: 0; background: rgba(214,245,59,.28); border: 1px solid var(--hud); border-radius: 4px; }
+  .hud .ladder .mark { position: absolute; right: 0; width: 10px; height: 1px; background: rgba(255,255,255,.7); font-size: 10px; }
+  .hud .ladder .mark span { position: absolute; right: 13px; top: -7px; color: rgba(255,255,255,.8); font: 10px ui-monospace, Menlo, monospace; }
+  .hud .ladder .me { position: absolute; left: -4px; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+                     border-left: 10px solid var(--hud); margin-top: -7px; }
+  .hud .hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 15px; color: #fff; text-shadow: 0 1px 4px #000; }
+  .view.ok .cross, .view.ok .read { color: var(--spirit); background-color: var(--spirit); }
+  .view.ok .read { background: none; }
+  .view.judging::after { content: "地灵在看…"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45);
+                         color: var(--spirit); font-size: 22px; }
+
+  /* 音：pitch meter */
+  canvas#meter { width: 100%; height: 230px; display: block; background: #0a0c0a; border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; }
+  .notes { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+  .notes b { min-width: 54px; text-align: center; padding: 8px 0; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+             font: 700 20px ui-monospace, Menlo, monospace; color: var(--dim); }
+  .notes b.now { border-color: var(--hud); color: var(--hud); }
+  .notes b.ok { background: #1f5a2a; color: var(--spirit); border-color: var(--spirit); }
+  .notes b.sing { background: var(--hud); color: #111; }
+
+  /* 讲：the pitch */
+  .score { text-align: center; margin: 6px 0 12px; }
+  .score .n { font: 800 84px/1 -apple-system, sans-serif; color: var(--hud); }
+  .score .of { font-size: 22px; color: var(--dim); }
+  .score .heard { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  .holdwrap { position: relative; margin-bottom: 10px; }
+  .holdwrap .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--hud); border-radius: 2px; width: 0; }
+  .sayrow { display: flex; gap: 8px; }
+  .sayrow input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+                  border-radius: 14px; padding: 12px; }
+  .sayrow button { width: auto; padding: 12px 18px; }
+
+  .intro h2 { font-size: 34px; margin: 18vh 0 8px; line-height: 1.15; }
+  .intro p { color: var(--dim); }
+  .intro .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 22px 0; }
+  .intro .three div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 6px; text-align: center; font-size: 14px; color: var(--dim); }
+  .intro .three b { display: block; font-size: 28px; color: var(--hud); }
+</style>
+</head>
+<body>
+
+<section id="introView" class="intro">
+  <h2 id="introTitle">Loci 地灵</h2>
+  <p id="introText">一只住在这里的地灵，要你用三种 pitch 叫醒它。</p>
+  <div class="three"><div><b>仰</b>抬头的角度</div><div><b>音</b>哼出的音高</div><div><b>讲</b>一段路演</div></div>
+  <button class="big hudbtn" id="start">开始</button>
+  <div class="status" id="introStatus"></div>
+</section>
+
+<section id="playView" class="hidden">
+  <header>
+    <h1 id="title">Loci 地灵</h1>
+    <div class="dots" id="dots"></div>
+  </header>
+
+  <div class="card">
+    <div class="label"><span id="progress"></span><span class="tag" id="tag"></span></div>
+    <div class="riddle" id="riddle"></div>
+    <button class="linkish" id="again">再听一遍</button>
+  </div>
+
+  <!-- 仰：find it, aimed at the right angle -->
+  <div id="find" class="hidden">
+    <div class="view" id="view">
+      <video id="video" playsinline muted autoplay></video>
+      <img id="still" class="hidden" alt="">
+      <div class="hud">
+        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        <div class="cross" id="cross"></div>
+        <div class="read" id="read">+0°</div>
+        <div class="ladder" id="ladder"><div class="band" id="band"></div><div class="me" id="me"></div></div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+    <button class="big" id="shoot">让地灵看</button>
+    <input type="file" id="file" accept="image/*" capture="environment" class="hidden">
+  </div>
+
+  <!-- 音：sing back what the spirit sings -->
+  <div id="hum" class="hidden">
+    <canvas id="meter"></canvas>
+    <div class="notes" id="notes"></div>
+    <div class="row">
+      <button id="listen">听地灵唱</button>
+      <button class="big" id="sing">我来唱</button>
+    </div>
+    <button class="ghost hidden" id="skipHum">现场太吵？让地灵放你过去</button>
+  </div>
+
+  <!-- 讲：pitch it to the spirit -->
+  <div id="pitch" class="hidden">
+    <div class="score hidden" id="score"><span class="n" id="scoreN"></span><span class="of"> / 10</span><div class="heard" id="heard"></div></div>
+    <div class="holdwrap"><button class="big hudbtn" id="hold">按住，开始路演</button><div class="bar" id="bar"></div></div>
+    <form class="sayrow" id="typeForm"><input id="typed" placeholder="说不出口？打字也行" enterkeyhint="send" autocomplete="off"><button>交</button></form>
+  </div>
+
+  <div class="card">
+    <div class="label">地灵说</div>
+    <div class="spirit" id="spirit">…</div>
+  </div>
+  <div class="status" id="status"></div>
+  <button class="big hidden" id="next">下一站</button>
+</section>
+
+<section id="endView" class="intro hidden">
+  <h2>地灵醒了</h2>
+  <p id="outro"></p>
+  <div class="score" id="endScore"></div>
+  <button class="big" id="restart">再走一遍</button>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const hashKey = (location.hash.match(/key=([\w-]+)/) || [])[1];
+if (hashKey) store.set('loci-key', hashKey);
+const KEY = store.get('loci-key') || '';
+const ROUTE = new URLSearchParams(location.search).get('route') || store.get('loci-quest-route') || '';
+if (ROUTE) store.set('loci-quest-route', ROUTE);
+const SAVE = `loci-quest-${ROUTE}`;
+
+let quest = null;
+let prog = JSON.parse(store.get(SAVE) || 'null') || { i: 0, step: 0, score: null };
+const save = () => store.set(SAVE, JSON.stringify(prog));
+const player = new Audio();
+let audioCtx = null;
+
+function status(msg, warn) { $('status').textContent = msg || ''; $('status').className = 'status' + (warn ? ' warn' : ''); }
+function url(path, extra) {
+  const q = new URLSearchParams({ route: ROUTE, ...(extra || {}) });
+  if (KEY) q.set('key', KEY);
+  return `${path}?${q}`;
+}
+async function call(path, options = {}, extra) {
+  let res;
+  try { res = await fetch(url(path, extra), options); } catch (e) { throw new Error('连不上地灵（网络）'); }
+  if (res.status === 401) throw new Error('需要密钥：请重新扫一次二维码');
+  if ([502, 503, 504, 521, 522, 523, 524, 530].includes(res.status)) throw new Error('地灵睡着了（中继没开）');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+function speak(text, voice) {
+  if (text) $('spirit').textContent = text;
+  if (voice) { player.src = voice + (KEY ? `?key=${KEY}` : ''); player.play().catch(() => {}); }
+}
+
+// ── 仰：the phone's pitch angle. Upright portrait = 0° (horizon), camera tilted up = positive. ──
+let angle = null, angleOk = false, sensor = false;
+function onTilt(e) {
+  if (e.beta == null) return;
+  sensor = true;
+  const raw = Math.max(-90, Math.min(90, e.beta - 90));
+  angle = angle == null ? raw : angle * 0.75 + raw * 0.25;
+}
+async function askTilt() {
+  window.addEventListener('deviceorientation', onTilt);   // harmless if nothing ever arrives
+  try {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      return (await DeviceOrientationEvent.requestPermission()) === 'granted';   // iPhone asks here
+    }
+    return true;
+  } catch { return false; }
+}
+const LADDER = [-30, 90];   // what the ladder shows, in degrees
+const ladderY = (deg) => (1 - (deg - LADDER[0]) / (LADDER[1] - LADDER[0])) * 100;
+function drawLadder(aim) {
+  const l = $('ladder');
+  l.querySelectorAll('.mark').forEach((m) => m.remove());
+  for (let d = -30; d <= 90; d += 30) {
+    const m = document.createElement('div'); m.className = 'mark'; m.style.top = ladderY(d) + '%';
+    m.innerHTML = `<span>${d > 0 ? '+' : ''}${d}</span>`; l.appendChild(m);
+  }
+  $('band').style.top = ladderY(aim.max) + '%';
+  $('band').style.height = (ladderY(aim.min) - ladderY(aim.max)) + '%';
+}
+function aimText(aim) {
+  if (aim.min > 0) return `抬头，对准 +${aim.min}° 到 +${aim.max}°`;
+  if (aim.max < 0) return `低头，对准 ${aim.max}° 到 ${aim.min}°`;
+  return `对准 ${aim.min}° 到 +${aim.max}°`;
+}
+let hudTimer = null, flashUntil = 0, flashText = '';
+function flash(text) { flashText = text; flashUntil = Date.now() + 4000; $('hint').textContent = text; }
+function hudLoop(aim) {
+  clearInterval(hudTimer);
+  hudTimer = setInterval(() => {
+    if (!aim) { angleOk = true; return; }
+    const flashing = Date.now() < flashUntil;
+    if (!sensor) {            // no sensor (a laptop, or permission refused): don't lock the player out
+      angleOk = true; $('read').textContent = '—°'; if (!flashing) $('hint').textContent = '读不到角度，直接拍'; return;
+    }
+    const a = Math.round(angle);
+    angleOk = a >= aim.min && a <= aim.max;
+    $('read').textContent = `${a > 0 ? '+' : ''}${a}°`;
+    $('me').style.top = ladderY(Math.max(LADDER[0], Math.min(LADDER[1], a))) + '%';
+    // the line marks where the target band is: aim too high and it sits below the centre
+    $('cross').style.transform = `translateY(${Math.max(-110, Math.min(110, (a - (aim.min + aim.max) / 2) * 3))}px)`;
+    $('view').classList.toggle('ok', angleOk);
+    if (!flashing) $('hint').textContent = angleOk ? '就是这个角度，拍！' : aimText(aim);
+    if (!$('view').classList.contains('judging')) $('shoot').disabled = !angleOk;
+  }, 60);
+}
+
+let cam = null;
+async function startCamera() {
+  stopCamera();
+  try {
+    cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 } }, audio: false });
+    $('video').srcObject = cam;
+    await $('video').play().catch(() => {});
+    return true;
+  } catch (e) { cam = null; status('打不开取景器，点按钮用系统相机拍', true); return false; }
+}
+function stopCamera() { if (cam) { cam.getTracks().forEach((t) => t.stop()); cam = null; } $('video').srcObject = null; }
+function grab() {
+  const v = $('video');
+  const scale = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error('拍不下来'))), 'image/jpeg', 0.85));
+}
+function shrink(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => (b ? ok(b) : fail(new Error('压缩失败'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => fail(new Error('读不了这张照片'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function judge(photo) {
+  $('still').src = URL.createObjectURL(photo); $('still').classList.remove('hidden');
+  $('view').classList.add('judging'); $('shoot').disabled = true; status('');
+  try {
+    const r = await call('/api/v1/check', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: photo }, { station: String(prog.i) });
+    const hit = r.verdict && r.verdict.match === true;
+    if (hit) {                 // the story comes at the end of the station; now just "found it"
+      speak(r.verdict.text || '找到了。'); status('找到了！'); stopCamera(); advance();
+    } else {
+      speak(r.say, r.voice); flash(r.say);
+      status(r.verdict && r.verdict.match === null ? '地灵没判出来，换个角度再拍一张' : '不是这个，再找找', true);
+    }
+  } catch (e) { status(`没看成：${e.message}`, true); }
+  finally {
+    $('view').classList.remove('judging'); $('still').classList.add('hidden'); $('shoot').disabled = !angleOk;
+  }
+}
+$('shoot').onclick = async () => {
+  if (cam && $('video').videoWidth) { try { await judge(await grab()); } catch (e) { status(e.message, true); } }
+  else $('file').click();
+};
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = '';
+  if (f) { try { await judge(await shrink(f)); } catch (e) { status(e.message, true); } }
+};
+
+// ── 音：sing back the spirit's notes. Any octave counts, so every voice can do it. ──
+const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+function parseNote(n) {
+  const m = String(n).match(/^([A-G](?:#|b)?)(\d)?$/);
+  if (!m || PC[m[1]] == null) return null;
+  const oct = m[2] ? +m[2] : 4;
+  return { name: m[1], pc: PC[m[1]], freq: 440 * Math.pow(2, (12 * (oct + 1) + PC[m[1]] - 69) / 12) };
+}
+let hum = { notes: [], at: 0, held: 0, trace: [], hz: 0, started: 0 };
+let mic = null, analyser = null, humRaf = 0;
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function drawNotes() {
+  $('notes').innerHTML = hum.notes.map((n, k) =>
+    `<b class="${k < hum.at ? 'ok' : k === hum.at ? 'now' : ''}" id="note${k}">${n.name}</b>`).join('');
+}
+function playNotes() {
+  const a = ctx(), t0 = a.currentTime + 0.05;
+  hum.notes.forEach((n, k) => {
+    const o = a.createOscillator(), g = a.createGain(), t = t0 + k * 0.7;
+    o.type = 'triangle'; o.frequency.value = n.freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.04); g.gain.setValueAtTime(0.35, t + 0.45);
+    g.gain.linearRampToValueAtTime(0, t + 0.6);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.62);
+    setTimeout(() => { const b = $('note' + k); if (b) { b.classList.add('sing'); setTimeout(() => b.classList.remove('sing'), 550); } }, (t - a.currentTime) * 1000);
+  });
+  return hum.notes.length * 700;
+}
+// Autocorrelation pitch detection; returns Hz, or -1 when it isn't a clear tone (talk, crowd noise, silence).
+function detect(raw, rawSr) {
+  const n = raw.length >> 1, buf = new Float32Array(n), sr = rawSr / 2;   // halve the rate: a quarter of the work
+  for (let i = 0; i < n; i++) buf[i] = (raw[2 * i] + raw[2 * i + 1]) / 2;
+  let rms = 0;
+  for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  if (Math.sqrt(rms / n) < 0.012) return -1;
+  const maxLag = Math.min(n - 1, Math.floor(sr / 75)), minLag = Math.floor(sr / 1100);
+  const c = new Float32Array(maxLag + 2);
+  for (let lag = 0; lag <= maxLag + 1; lag++) { let s = 0; for (let j = 0; j < n - lag; j++) s += buf[j] * buf[j + lag]; c[lag] = s; }
+  let d = minLag; while (d < maxLag && c[d] > c[d + 1]) d++;
+  let best = -1, pos = -1;
+  for (let lag = d; lag <= maxLag; lag++) if (c[lag] > best) { best = c[lag]; pos = lag; }
+  if (pos <= 0 || best / c[0] < 0.55) return -1;     // not periodic enough to be a hum
+  const x1 = c[pos - 1], x2 = c[pos], x3 = c[pos + 1], A = (x1 + x3 - 2 * x2) / 2, B = (x3 - x1) / 2;
+  const T = A ? pos - B / (2 * A) : pos;
+  const f = sr / T;
+  return f > 75 && f < 1100 ? f : -1;
+}
+const pcOf = (hz) => { const m = 69 + 12 * Math.log2(hz / 440); return ((m % 12) + 12) % 12; };
+const pcDist = (a, b) => { const d = Math.abs(a - b) % 12; return Math.min(d, 12 - d); };
+function drawMeter() {
+  const cv = $('meter'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const top = 46, bot = H - 14, y = (pc) => bot - (pc / 12) * (bot - top);
+  const want = new Set(hum.notes.map((n) => n.pc));
+  for (let pc = 0; pc < 12; pc++) {
+    const target = hum.notes[hum.at] && hum.notes[hum.at].pc === pc;
+    g.strokeStyle = target ? '#d6f53b' : want.has(pc) ? 'rgba(214,245,59,.35)' : 'rgba(255,255,255,.07)';
+    g.lineWidth = target ? 2 : 1; g.setLineDash(target ? [] : [4, 6]);
+    g.beginPath(); g.moveTo(40, y(pc)); g.lineTo(W - 10, y(pc)); g.stroke();
+    if (want.has(pc) || pc % 2 === 0) { g.fillStyle = target ? '#d6f53b' : 'rgba(255,255,255,.45)'; g.font = '12px ui-monospace, Menlo, monospace'; g.fillText(NAMES[pc], 10, y(pc) + 4); }
+  }
+  g.setLineDash([]);
+  if (hum.notes[hum.at]) {   // how long you've held the note: a band filling up
+    g.fillStyle = 'rgba(214,245,59,.18)'; g.fillRect(40, y(hum.notes[hum.at].pc) - 7, (W - 50) * Math.min(1, hum.held / 0.4), 14);
+  }
+  g.strokeStyle = '#40ff5e'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath();
+  let pen = false;
+  hum.trace.forEach((pc, k) => {
+    const x = 40 + (W - 50) * (k / 119);
+    if (pc < 0) { pen = false; return; }
+    if (pen && Math.abs(pc - hum.trace[k - 1]) > 6) pen = false;   // wrapped around the octave: lift the pen
+    pen ? g.lineTo(x, y(pc)) : g.moveTo(x, y(pc)); pen = true;
+  });
+  g.stroke();
+  g.fillStyle = '#d6f53b'; g.font = '700 26px ui-monospace, Menlo, monospace';
+  g.fillText(hum.hz > 0 ? `♫ ${Math.round(hum.hz)} Hz` : '♫ — Hz', 12, 32);
+  if (hum.hz > 0) { g.font = '15px -apple-system, sans-serif'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(NAMES[Math.round(pcOf(hum.hz)) % 12], 160, 30); }
+}
+async function startSinging() {
+  if (mic) return;
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { status(`用不了麦克风：${e.message}`, true); $('skipHum').classList.remove('hidden'); return; }
+  const a = ctx();
+  analyser = a.createAnalyser(); analyser.fftSize = 2048;
+  a.createMediaStreamSource(mic).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  $('sing').textContent = '在听…'; $('sing').classList.add('live');
+  hum.started = performance.now();
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    analyser.getFloatTimeDomainData(buf);
+    const hz = detect(buf, a.sampleRate);
+    hum.hz = hz;
+    const pc = hz > 0 ? pcOf(hz) : -1;
+    hum.trace.push(pc); if (hum.trace.length > 120) hum.trace.shift();
+    const want = hum.notes[hum.at];
+    if (want) {
+      if (pc >= 0 && pcDist(pc, want.pc) < 0.6) hum.held += dt; else hum.held = Math.max(0, hum.held - dt * 0.6);
+      if (hum.held >= 0.4) {
+        hum.at++; hum.held = 0; drawNotes();
+        if (navigator.vibrate) navigator.vibrate(40);
+        if (hum.at >= hum.notes.length) { stopSinging(); status('唱对了！'); speak('对上了，门开了。'); drawMeter(); setTimeout(advance, 900); return; }
+      }
+    }
+    if (now - hum.started > 20000) $('skipHum').classList.remove('hidden');
+    drawMeter();
+    humRaf = requestAnimationFrame(tick);
+  };
+  humRaf = requestAnimationFrame(tick);
+}
+function stopSinging() {
+  cancelAnimationFrame(humRaf); humRaf = 0;
+  if (mic) { mic.getTracks().forEach((t) => t.stop()); mic = null; }
+  analyser = null;
+  $('sing').textContent = '我来唱'; $('sing').classList.remove('live');
+}
+$('listen').onclick = () => { stopSinging(); const ms = playNotes(); $('listen').disabled = true; setTimeout(() => { $('listen').disabled = false; }, ms); };
+$('sing').onclick = () => (mic ? stopSinging() : startSinging());
+$('skipHum').onclick = () => { stopSinging(); speak('好吧，我先放你过去。'); advance(); };
+
+// ── 讲：hold to pitch, up to 30 seconds; the spirit scores it. ──
+let recorder = null, chunks = [], holding = false, press = 0, recTimer = null, recStart = 0;
+async function startPitch(ev) {
+  ev.preventDefault();
+  if (recorder || holding) return;
+  holding = true;
+  const mine = ++press;
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (mine !== press || !holding || recorder) { stream.getTracks().forEach((t) => t.stop()); if (mine === press) status('麦克风可以用了，再按住说一次'); return; }
+    const type = ['audio/mp4', 'audio/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    chunks = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => { stream.getTracks().forEach((t) => t.stop()); sendPitch(new Blob(chunks, { type: recorder.mimeType || type || 'audio/mp4' })); recorder = null; };
+    recorder.start();
+    recStart = Date.now();
+    $('hold').classList.add('live'); $('hold').textContent = '松开交给地灵';
+    recTimer = setInterval(() => {
+      const s = (Date.now() - recStart) / 1000;
+      $('bar').style.width = Math.min(100, s / 30 * 100) + '%';
+      if (s >= 30) stopPitch(ev);
+    }, 100);
+  } catch (e) {
+    holding = false; recorder = null;
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    $('hold').classList.remove('live'); $('hold').textContent = '按住，开始路演';
+    status(`用不了麦克风：${e.message}，可以打字`, true);
+  }
+}
+function stopPitch(ev) {
+  if (ev && ev.cancelable) ev.preventDefault();
+  holding = false; clearInterval(recTimer); $('bar').style.width = '0';
+  $('hold').classList.remove('live'); $('hold').textContent = '按住，开始路演';
+  if (recorder && recorder.state === 'recording') recorder.stop();
+}
+async function sendPitch(body) {
+  if (body instanceof Blob && body.size < 2000) { status('太短了，按住多说一会儿', true); return; }
+  status('地灵在想…'); $('hold').disabled = true;
+  try {
+    const r = await call('/api/v1/pitch', { method: 'POST', headers: { 'Content-Type': body instanceof Blob ? (body.type || 'audio/mp4') : 'application/json' },
+                                            body: body instanceof Blob ? body : JSON.stringify({ text: body }) });
+    speak(r.say, r.voice);
+    if (r.score == null) { status(r.heard ? '地灵没打出分，再来一次？' : '没听清，再来一次', true); return; }
+    prog.score = r.score; save();
+    $('scoreN').textContent = r.score; $('heard').textContent = r.heard ? `你说：${r.heard.slice(0, 80)}${r.heard.length > 80 ? '…' : ''}` : '';
+    $('score').classList.remove('hidden');
+    status('想再拿高一点？可以再讲一次');
+    $('next').textContent = '听地灵的最后一句'; $('next').classList.remove('hidden');
+  } catch (e) { status(`地灵没回应：${e.message}`, true); }
+  finally { $('hold').disabled = false; }
+}
+['touchstart', 'mousedown'].forEach((t) => $('hold').addEventListener(t, startPitch));
+['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach((t) => $('hold').addEventListener(t, stopPitch));
+$('typeForm').onsubmit = (ev) => { ev.preventDefault(); const t = $('typed').value.trim(); if (!t) return; $('typed').value = ''; $('typed').blur(); sendPitch(t); };
+
+// ── the walk through the route ──
+const station = () => quest.stations[prog.i];
+const stepsOf = (st) => [st.photo && 'find', st.hum && 'hum', st.pitch && 'pitch', 'story'].filter(Boolean);
+const TAGS = { find: (st) => (st.aim ? '仰 · 俯仰角' : '找'), hum: () => '音 · 音高', pitch: () => '讲 · 路演', story: () => '' };
+
+function leaveStep() { stopCamera(); stopSinging(); clearInterval(hudTimer); ['find', 'hum', 'pitch'].forEach((id) => $(id).classList.add('hidden')); $('next').classList.add('hidden'); }
+function render(fresh) {
+  leaveStep();
+  if (prog.i >= quest.stations.length) return finish();
+  const st = station(), steps = stepsOf(st), step = steps[Math.min(prog.step, steps.length - 1)];
+  $('introView').classList.add('hidden'); $('endView').classList.add('hidden'); $('playView').classList.remove('hidden');
+  $('title').innerHTML = `Loci 地灵<small>${quest.title.replace(/</g, '&lt;')}</small>`;
+  $('dots').innerHTML = quest.stations.map((_, k) => `<i class="${k < prog.i ? 'done' : k === prog.i ? 'now' : ''}"></i>`).join('');
+  $('progress').textContent = `第 ${prog.i + 1} / ${quest.stations.length} 站`;
+  const tag = (TAGS[step] || (() => ''))(st);
+  $('tag').textContent = tag; $('tag').classList.toggle('hidden', !tag);
+  $('riddle').textContent = st.riddle;
+  if (fresh && prog.step === 0) speak('…', st.riddle_voice);
+  if (step === 'find') {
+    $('find').classList.remove('hidden');
+    if (st.aim) { drawLadder(st.aim); $('ladder').classList.remove('hidden'); } else { $('ladder').classList.add('hidden'); $('read').textContent = ''; $('hint').textContent = ''; $('cross').style.transform = ''; }
+    $('shoot').disabled = !!st.aim && sensor;
+    startCamera();
+    hudLoop(st.aim);
+  } else if (step === 'hum') {
+    $('hum').classList.remove('hidden'); $('skipHum').classList.add('hidden');
+    hum = { notes: (st.hum || []).map(parseNote).filter(Boolean), at: 0, held: 0, trace: [], hz: 0, started: 0 };
+    drawNotes(); drawMeter();
+    if (prog.step > 0 || !fresh) status('先听地灵唱一遍，再跟着哼，哪个八度都行');
+  } else if (step === 'pitch') {
+    $('pitch').classList.remove('hidden'); $('score').classList.add('hidden');
+    status('按住按钮讲，最多 30 秒');
+  } else {
+    speak(st.story, st.story_voice);
+    $('next').textContent = prog.i + 1 < quest.stations.length ? '下一站' : '收尾';
+    $('next').classList.remove('hidden');
+  }
+}
+function advance() {
+  const steps = stepsOf(station());
+  prog.step++;
+  if (prog.step >= steps.length) { prog.i++; prog.step = 0; }
+  save();
+  render(prog.step === 0);
+}
+$('next').onclick = () => { status(''); advance(); };   // after the score → the story; after the story → next station
+$('again').onclick = () => { const st = station(); if (st) speak(null, prog.step === stepsOf(st).length - 1 ? st.story_voice : st.riddle_voice); };
+function finish() {
+  leaveStep();
+  $('playView').classList.add('hidden'); $('endView').classList.remove('hidden');
+  $('outro').textContent = quest.outro || '谢谢你叫醒我。';
+  $('endScore').innerHTML = prog.score != null ? `<div class="n">${prog.score}</div><div class="heard">地灵给你的路演打的分</div>` : '';
+}
+$('restart').onclick = () => { prog = { i: 0, step: 0, score: null }; save(); render(true); };
+
+$('start').onclick = async () => {
+  if (!quest) return;
+  // on iPhone, sound and the tilt sensor are only granted inside the tap itself: both before any await
+  ctx();
+  const st = quest.stations[prog.i];
+  if (st && prog.step === 0 && st.riddle_voice) { player.src = st.riddle_voice + (KEY ? `?key=${KEY}` : ''); player.play().catch(() => {}); }
+  await askTilt();
+  render(false);
+};
+
+(async () => {
+  if (!ROUTE) { $('introStatus').textContent = '链接里少了路线（?route=…），请重新扫码'; $('start').disabled = true; return; }
+  try {
+    quest = await call('/api/v1/quest');
+    $('introTitle').textContent = quest.title;
+    if (quest.intro) $('introText').textContent = quest.intro;
+    if (prog.i > 0 || prog.step > 0) $('start').textContent = prog.i >= quest.stations.length ? '看结局' : `继续（第 ${Math.min(prog.i + 1, quest.stations.length)} 站）`;
+  } catch (e) { $('introStatus').textContent = e.message; $('start').disabled = true; }
+})();
+</script>
+</body>
+</html>
