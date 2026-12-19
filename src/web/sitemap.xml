@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One page: both languages live in the same HTML (?lang=en / ?lang=zh only pick which one shows), so the canonical address is the only entry. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://loci.land/</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+</urlset>

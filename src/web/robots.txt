@@ -1,0 +1,5 @@
+# Loci is an open-source project: every crawler, search engine and AI alike, is welcome.
+User-agent: *
+Allow: /
+
+Sitemap: https://loci.land/sitemap.xml
