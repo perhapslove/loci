@@ -229,7 +229,7 @@ footer { background: var(--ink); color: var(--paper); padding: clamp(40px, 6vw, 
 
 /* ── narrow screens ── */
 @media (max-width: 900px) {
-  .cover-grid, .partners .cols, .build .cols { grid-template-columns: 1fr; }
+  .cover-grid, .partners .cols, .build .cols { grid-template-columns: minmax(0, 1fr); }
   .art { order: -1; margin: 0 -6px; }
   .steps { grid-template-columns: 1fr; }
   .step + .step { border-left: 0; border-top: 2px solid var(--ink); }
